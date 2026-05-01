@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Employee Leave Tracker</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f3; --bg3: #eeede8;
+    --text: #1a1a18; --text2: #5f5e5a; --text3: #888780;
+    --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+    --blue-bg: #e6f1fb; --blue-text: #185fa5;
+    --pink-bg: #fbeaf0; --pink-text: #993556;
+    --purple-bg: #eeedfe; --purple-text: #3c3489;
+    --teal-bg: #e1f5ee; --teal-text: #0f6e56;
+    --green-bg: #eaf3de; --green-text: #3b6d11;
+    --amber-bg: #faeeda; --amber-text: #854f0b;
+    --red-bg: #fcebeb; --red-text: #a32d2d;
+    --info-bg: #e6f1fb; --info-text: #185fa5;
+    --radius: 8px; --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1c; --bg2: #2a2a28; --bg3: #333331;
+      --text: #f0efeb; --text2: #b4b2a9; --text3: #888780;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      --blue-bg: #0c447c; --blue-text: #b5d4f4;
+      --pink-bg: #72243e; --pink-text: #f4c0d1;
+      --purple-bg: #3c3489; --purple-text: #cecbf6;
+      --teal-bg: #085041; --teal-text: #9fe1cb;
+      --green-bg: #27500a; --green-text: #c0dd97;
+      --amber-bg: #633806; --amber-text: #fac775;
+      --red-bg: #791f1f; --red-text: #f7c1c1;
+      --info-bg: #0c447c; --info-text: #b5d4f4;
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; }
+  .app { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  .app-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px; }
+  .app-title { font-size: 22px; font-weight: 500; }
+  .app-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .tabs { display: flex; gap: 4px; background: var(--bg2); border-radius: var(--radius); padding: 4px; margin-bottom: 1.25rem; width: fit-content; }
+  .tab { font-size: 13px; padding: 6px 18px; border-radius: 6px; border: none; background: transparent; color: var(--text2); cursor: pointer; font-weight: 400; transition: background 0.15s; }
+  .tab.active { background: var(--bg); color: var(--text); font-weight: 500; box-shadow: 0 0 0 0.5px var(--border2); }
+  .tab:hover:not(.active) { background: var(--bg3); }
+  .view { display: none; } .view.active { display: block; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+  .stat { background: var(--bg); border-radius: var(--radius); padding: 12px 14px; border: 0.5px solid var(--border); }
+  .stat-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .stat-num { font-size: 22px; font-weight: 500; }
+  .btn { font-size: 13px; padding: 7px 16px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: var(--bg2); }
+  .btn-primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .btn-primary:hover { opacity: 0.85; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+  .controls input, .controls select { font-size: 13px; padding: 6px 10px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); height: 34px; outline: none; }
+  .controls input:focus, .controls select:focus { box-shadow: 0 0 0 2px rgba(55,138,221,0.3); }
+  .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 1rem; }
+  .form-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1rem; display: none; }
+  .form-card.open { display: block; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .field label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 4px; }
+  .field input, .field select { width: 100%; font-size: 13px; padding: 6px 10px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); outline: none; }
+  .field input:focus, .field select:focus { box-shadow: 0 0 0 2px rgba(55,138,221,0.3); }
+  .form-actions { display: flex; gap: 8px; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { text-align: left; padding: 9px 12px; font-size: 11px; font-weight: 500; color: var(--text2); background: var(--bg2); border-bottom: 0.5px solid var(--border); }
+  tbody tr { border-bottom: 0.5px solid var(--border); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--bg2); }
+  tbody td { padding: 9px 12px; color: var(--text); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; }
+  .annual { background: var(--blue-bg); color: var(--blue-text); }
+  .sick { background: var(--pink-bg); color: var(--pink-text); }
+  .casual { background: var(--purple-bg); color: var(--purple-text); }
+  .wfh { background: var(--teal-bg); color: var(--teal-text); }
+  .approved { background: var(--green-bg); color: var(--green-text); }
+  .pending { background: var(--amber-bg); color: var(--amber-text); }
+  .rejected { background: var(--red-bg); color: var(--red-text); }
+  .status-select { font-size: 11px; padding: 2px 6px; border-radius: var(--radius); border: 0.5px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; }
+  .del-btn { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 13px; padding: 2px 6px; border-radius: 4px; }
+  .del-btn:hover { color: var(--red-text); background: var(--red-bg); }
+  .empty-state { text-align: center; padding: 2.5rem; color: var(--text2); font-size: 13px; }
+
+  /* Calendar */
+  .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 8px; }
+  .cal-nav { display: flex; align-items: center; gap: 8px; }
+  .nav-btn { font-size: 18px; padding: 3px 12px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); cursor: pointer; line-height: 1.4; }
+  .nav-btn:hover { background: var(--bg2); }
+  .month-label { font-size: 15px; font-weight: 500; min-width: 140px; text-align: center; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .leg { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text2); }
+  .leg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .cal-wrap { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .dow-row { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 0.5px solid var(--border); }
+  .dow { text-align: center; padding: 8px 0; font-size: 11px; font-weight: 500; color: var(--text2); background: var(--bg2); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cell { min-height: 78px; border-right: 0.5px solid var(--border); border-bottom: 0.5px solid var(--border); padding: 5px 6px; cursor: pointer; }
+  .cell:nth-child(7n) { border-right: none; }
+  .cell.other-month { background: var(--bg2); opacity: 0.6; }
+  .cell.today-cell { background: var(--info-bg); }
+  .day-num { font-size: 12px; color: var(--text2); margin-bottom: 3px; }
+  .cell.today-cell .day-num { font-weight: 500; color: var(--info-text); }
+  .cal-pill { font-size: 10px; padding: 2px 5px; border-radius: 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: block; }
+  .cal-pill.pending-pill { opacity: 0.55; }
+  .more-label { font-size: 10px; color: var(--text3); margin-top: 1px; }
+  .day-detail { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-top: 1rem; display: none; }
+  .day-detail.open { display: block; }
+  .detail-title { font-size: 14px; font-weight: 500; margin-bottom: 10px; }
+  .detail-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+  .detail-row:last-child { border-bottom: none; }
+  .emp-name { font-weight: 500; }
+  .emp-dept { font-size: 12px; color: var(--text2); margin-left: 6px; }
+
+  @media (max-width: 600px) {
+    .cell { min-height: 56px; }
+    .cal-pill { font-size: 9px; }
+    tbody td, thead th { padding: 7px 8px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="app-header">
+    <div>
+      <div class="app-title">Leave Tracker</div>
+      <div class="app-sub">Track and manage employee leave</div>
+    </div>
+    <button class="btn btn-primary" onclick="openForm()">+ Log leave</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('list')">List view</button>
+    <button class="tab" onclick="switchTab('calendar')">Calendar view</button>
+  </div>
+
+  <div class="stats-grid" id="stats"></div>
+
+  <div class="form-card" id="form-card">
+    <div style="font-size:14px;font-weight:500;margin-bottom:12px">Log leave</div>
+    <div class="form-grid">
+      <div class="field"><label>Employee name</label><input id="f-name" placeholder="e.g. Priya Sharma" /></div>
+      <div class="field"><label>Department</label><input id="f-dept" placeholder="e.g. Engineering" /></div>
+      <div class="field"><label>Leave type</label>
+        <select id="f-type"><option>Annual</option><option>Sick</option><option>Casual</option><option>WFH</option></select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label>From</label><input type="date" id="f-from" /></div>
+      <div class="field"><label>To</label><input type="date" id="f-to" /></div>
+      <div class="field"><label>Status</label>
+        <select id="f-status"><option>Pending</option><option>Approved</option><option>Rejected</option></select>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:0"><label>Reason (optional)</label><input id="f-reason" placeholder="Short note" /></div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="saveLeave()">Save</button>
+      <button class="btn" onclick="closeForm()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- LIST VIEW -->
+  <div class="view active" id="view-list">
+    <div class="controls">
+      <input id="search" placeholder="Search name or dept…" oninput="renderList()" style="min-width:180px" />
+      <select id="fl-type" onchange="renderList()">
+        <option value="">All types</option>
+        <option>Annual</option><option>Sick</option><option>Casual</option><option>WFH</option>
+      </select>
+      <select id="fl-status" onchange="renderList()">
+        <option value="">All statuses</option>
+        <option>Pending</option><option>Approved</option><option>Rejected</option>
+      </select>
+      <button class="btn" onclick="clearFilters()">Clear filters</button>
+    </div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Employee</th><th>Dept</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th><th>Reason</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="list-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CALENDAR VIEW -->
+  <div class="view" id="view-calendar">
+    <div class="cal-header">
+      <div class="legend">
+        <div class="leg"><div class="leg-dot" style="background:#378ADD"></div>Annual</div>
+        <div class="leg"><div class="leg-dot" style="background:#D4537E"></div>Sick</div>
+        <div class="leg"><div class="leg-dot" style="background:#7F77DD"></div>Casual</div>
+        <div class="leg"><div class="leg-dot" style="background:#1D9E75"></div>WFH</div>
+        <div class="leg" style="opacity:0.5"><div class="leg-dot" style="background:#888"></div>Pending</div>
+      </div>
+      <div class="cal-nav">
+        <button class="nav-btn" onclick="changeMonth(-1)">&#8249;</button>
+        <span class="month-label" id="month-label"></span>
+        <button class="nav-btn" onclick="changeMonth(1)">&#8250;</button>
+      </div>
+    </div>
+    <div class="cal-wrap">
+      <div class="dow-row">
+        <div class="dow">Sun</div><div class="dow">Mon</div><div class="dow">Tue</div>
+        <div class="dow">Wed</div><div class="dow">Thu</div><div class="dow">Fri</div><div class="dow">Sat</div>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </div>
+    <div class="day-detail" id="day-detail">
+      <div class="detail-title" id="detail-title"></div>
+      <div id="detail-body"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const TYPE_COLORS = { Annual:"annual", Sick:"sick", Casual:"casual", WFH:"wfh" };
+const STATUS_COLORS = { Approved:"approved", Pending:"pending", Rejected:"rejected" };
+
+let leaves = [
+  {id:1,name:"Priya Sharma",dept:"Engineering",type:"Annual",from:"2026-05-05",to:"2026-05-07",reason:"Family trip",status:"Approved"},
+  {id:2,name:"Arjun Mehta",dept:"Sales",type:"Sick",from:"2026-04-28",to:"2026-04-29",reason:"Fever",status:"Approved"},
+  {id:3,name:"Sneha Iyer",dept:"Design",type:"Casual",from:"2026-05-12",to:"2026-05-12",reason:"Personal work",status:"Pending"},
+  {id:4,name:"Rahul Nair",dept:"HR",type:"WFH",from:"2026-05-01",to:"2026-05-02",reason:"",status:"Approved"},
+  {id:5,name:"Deepa Pillai",dept:"Finance",type:"Annual",from:"2026-06-01",to:"2026-06-05",reason:"Vacation",status:"Pending"},
+];
+let nextId = 6;
+let curMonth = new Date(2026, 4, 1);
+let activeTab = "list";
+
+function save() { try { localStorage.setItem("lt_leaves", JSON.stringify(leaves)); localStorage.setItem("lt_nextid", nextId); } catch(e){} }
+function load() {
+  try {
+    const d = localStorage.getItem("lt_leaves");
+    const n = localStorage.getItem("lt_nextid");
+    if (d) leaves = JSON.parse(d);
+    if (n) nextId = +n;
+  } catch(e) {}
+}
+
+function days(f, t) { return Math.max(1, Math.round((new Date(t) - new Date(f)) / 86400000) + 1); }
+function fmt(d) { if (!d) return ""; const [y,m,day] = d.split("-"); return `${day}/${m}/${y}`; }
+function inRange(d, f, t) { return d >= f && d <= t; }
+function toStr(d) { return d.toISOString().slice(0,10); }
+function today() { return toStr(new Date()); }
+
+function switchTab(t) {
+  activeTab = t;
+  document.querySelectorAll(".tab").forEach((el,i) => el.classList.toggle("active", (i===0&&t==="list")||(i===1&&t==="calendar")));
+  document.getElementById("view-list").classList.toggle("active", t==="list");
+  document.getElementById("view-calendar").classList.toggle("active", t==="calendar");
+  if (t === "calendar") renderCalendar();
+}
+
+function openForm() {
+  document.getElementById("form-card").classList.add("open");
+  const td = today();
+  document.getElementById("f-from").value = td;
+  document.getElementById("f-to").value = td;
+  document.getElementById("f-from").min = "";
+}
+function closeForm() { document.getElementById("form-card").classList.remove("open"); }
+
+function saveLeave() {
+  const name = document.getElementById("f-name").value.trim();
+  const from = document.getElementById("f-from").value;
+  const to = document.getElementById("f-to").value;
+  if (!name) { alert("Employee name is required."); return; }
+  if (!from || !to) { alert("Please select dates."); return; }
+  if (to < from) { alert("End date must be on or after start date."); return; }
+  leaves.push({ id: nextId++, name, dept: document.getElementById("f-dept").value.trim(),
+    type: document.getElementById("f-type").value, from, to,
+    reason: document.getElementById("f-reason").value.trim(),
+    status: document.getElementById("f-status").value });
+  save();
+  document.getElementById("f-name").value = "";
+  document.getElementById("f-dept").value = "";
+  document.getElementById("f-reason").value = "";
+  closeForm();
+  renderAll();
+}
+
+function changeStatus(id, val) {
+  const e = leaves.find(x => x.id === id);
+  if (e) { e.status = val; save(); renderAll(); }
+}
+function deleteLeave(id) {
+  if (!confirm("Delete this leave record?")) return;
+  leaves = leaves.filter(x => x.id !== id);
+  save(); renderAll();
+}
+function clearFilters() {
+  document.getElementById("search").value = "";
+  document.getElementById("fl-type").value = "";
+  document.getElementById("fl-status").value = "";
+  renderList();
+}
+
+function renderStats() {
+  const approved = leaves.filter(l => l.status === "Approved");
+  const pending = leaves.filter(l => l.status === "Pending");
+  const totalDays = approved.reduce((s, l) => s + days(l.from, l.to), 0);
+  const unique = new Set(leaves.map(l => l.name)).size;
+  document.getElementById("stats").innerHTML = `
+    <div class="stat"><div class="stat-label">Total requests</div><div class="stat-num">${leaves.length}</div></div>
+    <div class="stat"><div class="stat-label">Approved days</div><div class="stat-num">${totalDays}</div></div>
+    <div class="stat"><div class="stat-label">Pending approvals</div><div class="stat-num">${pending.length}</div></div>
+    <div class="stat"><div class="stat-label">Employees tracked</div><div class="stat-num">${unique}</div></div>
+  `;
+}
+
+function renderList() {
+  const q = document.getElementById("search").value.toLowerCase();
+  const ft = document.getElementById("fl-type").value;
+  const fs = document.getElementById("fl-status").value;
+  const filtered = leaves.filter(l => {
+    if (q && !l.name.toLowerCase().includes(q) && !(l.dept||"").toLowerCase().includes(q)) return false;
+    if (ft && l.type !== ft) return false;
+    if (fs && l.status !== fs) return false;
+    return true;
+  });
+  const tbody = document.getElementById("list-body");
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state">No records found. Try adjusting your filters.</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(l => {
+    const d = days(l.from, l.to);
+    return `<tr>
+      <td style="font-weight:500">${l.name}</td>
+      <td style="color:var(--text2)">${l.dept||"—"}</td>
+      <td><span class="badge ${TYPE_COLORS[l.type]||""}">${l.type}</span></td>
+      <td>${fmt(l.from)}</td>
+      <td>${fmt(l.to)}</td>
+      <td>${d} day${d>1?"s":""}</td>
+      <td>
+        <select class="status-select" onchange="changeStatus(${l.id},this.value)">
+          <option ${l.status==="Pending"?"selected":""}>Pending</option>
+          <option ${l.status==="Approved"?"selected":""}>Approved</option>
+          <option ${l.status==="Rejected"?"selected":""}>Rejected</option>
+        </select>
+      </td>
+      <td style="color:var(--text2);font-size:12px">${l.reason||"—"}</td>
+      <td><button class="del-btn" onclick="deleteLeave(${l.id})" title="Delete">✕</button></td>
+    </tr>`;
+  }).join("");
+}
+
+function changeMonth(d) { curMonth = new Date(curMonth.getFullYear(), curMonth.getMonth()+d, 1); renderCalendar(); }
+
+function renderCalendar() {
+  const y = curMonth.getFullYear(), m = curMonth.getMonth();
+  document.getElementById("month-label").textContent = `${MONTHS[m]} ${y}`;
+  const first = new Date(y, m, 1);
+  const last = new Date(y, m+1, 0);
+  const td = today();
+
+  const cells = [];
+  for (let i = 0; i < first.getDay(); i++) {
+    cells.push({ date: toStr(new Date(y, m, 1-first.getDay()+i)), in: false });
+  }
+  for (let d = 1; d <= last.getDate(); d++) {
+    cells.push({ date: `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`, in: true });
+  }
+  while (cells.length % 7 !== 0) {
+    const nd = new Date(y, m+1, cells.length - first.getDay() - last.getDate() + 1);
+    cells.push({ date: toStr(nd), in: false });
+  }
+
+  const TYPE_BG = { Annual:"#e6f1fb", Sick:"#fbeaf0", Casual:"#eeedfe", WFH:"#e1f5ee" };
+  const TYPE_COL = { Annual:"#185fa5", Sick:"#993556", Casual:"#3c3489", WFH:"#0f6e56" };
+
+  document.getElementById("cal-grid").innerHTML = cells.map(c => {
+    const hits = leaves.filter(l => l.status !== "Rejected" && inRange(c.date, l.from, l.to));
+    const [,,dd] = c.date.split("-");
+    const isToday = c.date === td;
+    const pills = hits.slice(0,2).map(l =>
+      `<span class="cal-pill${l.status==="Pending"?" pending-pill":""}"
+        style="background:${TYPE_BG[l.type]||"#eee"};color:${TYPE_COL[l.type]||"#333"}"
+        onclick="event.stopPropagation();showDayDetail('${c.date}')">${l.name.split(" ")[0]}</span>`
+    ).join("");
+    const more = hits.length > 2 ? `<div class="more-label">+${hits.length-2} more</div>` : "";
+    return `<div class="cell${c.in?"":" other-month"}${isToday?" today-cell":""}" onclick="showDayDetail('${c.date}')">
+      <div class="day-num">${+dd}</div>${pills}${more}
+    </div>`;
+  }).join("");
+  document.getElementById("day-detail").classList.remove("open");
+}
+
+function showDayDetail(dateS) {
+  const hits = leaves.filter(l => l.status !== "Rejected" && inRange(dateS, l.from, l.to));
+  const dd = document.getElementById("day-detail");
+  const [y,m,d] = dateS.split("-");
+  document.getElementById("detail-title").textContent = `${d} ${MONTHS[+m-1]} ${y} — ${hits.length} record${hits.length!==1?"s":""}`;
+  if (!hits.length) { dd.classList.remove("open"); return; }
+  document.getElementById("detail-body").innerHTML = hits.map(l => `
+    <div class="detail-row">
+      <div><span class="emp-name">${l.name}</span><span class="emp-dept">${l.dept||""}</span></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="badge ${TYPE_COLORS[l.type]||""}">${l.type}</span>
+        <span class="badge ${STATUS_COLORS[l.status]||""}">${l.status}</span>
+        <span style="font-size:12px;color:var(--text2)">${days(l.from,l.to)} day${days(l.from,l.to)>1?"s":""}</span>
+      </div>
+    </div>`).join("");
+  dd.classList.add("open");
+}
+
+function renderAll() { renderStats(); renderList(); if (activeTab === "calendar") renderCalendar(); }
+
+load();
+renderAll();
+</script>
+</body>
+</html>
